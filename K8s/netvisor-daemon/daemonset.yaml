@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: netvisor-daemon
+  namespace: kube-system
+  labels:
+    app: netvisor-daemon
+  annotations:
+    # Indica que este manifiesto proviene de tu fork
+    argocd.argoproj.io/repo-url: "https://github.com/David-Cepeda/netvisor"
+    argocd.argoproj.io/revision: "main"
+spec:
+  selector:
+    matchLabels:
+      app: netvisor-daemon
+  template:
+    metadata:
+      labels:
+        app: netvisor-daemon
+    spec:
+      # Permite acceso directo a la red física del nodo
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+      - name: netvisor-daemon
+        image: mayanayza/netvisor-daemon:latest
+        imagePullPolicy: Always
+        securityContext:
+          privileged: true
+        env:
+          # Dirección de tu servidor principal NetVisor
+          - name: NETVISOR_SERVER_TARGET
+            value: "http://192.168.0.50:60072"
+          # Nombre del daemon = nombre del nodo
+          - name: NETVISOR_NAME
+            valueFrom:
+              fieldRef:
+                fieldPath: spec.nodeName
+          # Intervalo de latido con el servidor (segundos)
+          - name: NETVISOR_HEARTBEAT_INTERVAL
+            value: "30"
+          # Nivel de log (opcional: info, debug)
+          - name: NETVISOR_LOG_LEVEL
+            value: "info"
+        volumeMounts:
+          # Permite descubrir contenedores Docker locales
+          - name: dockersock
+            mountPath: /var/run/docker.sock
+            readOnly: true
+      volumes:
+        - name: dockersock
+          hostPath:
+            path: /var/run/docker.sock

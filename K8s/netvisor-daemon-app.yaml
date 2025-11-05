@@ -1,0 +1,4 @@
+source:
+  repoURL: 'https://github.com/David-Cepeda/netvisor'
+  targetRevision: main
+  path: k8s/netvisor-daemon
